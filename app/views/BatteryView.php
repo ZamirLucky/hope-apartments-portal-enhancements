@@ -18,7 +18,9 @@
     }
 
     $batteryController = new BatteryController();
-    $smartlocks = $batteryController->getSortedSmartlockData();
+    $allSmartlocks = $batteryController->getSortedSmartlockData();
+
+    $smartlocks = $allSmartlocks;
 
     // Get search term from query parameters
     $searchTerm = isset($_GET['search']) ? $_GET['search'] : '';
@@ -47,8 +49,7 @@
     }
 
     $totalSmartlocks = count($smartlocks);
-
-
+     
     // Sort by status if set
     if (isset($_GET['status']) && in_array($_GET['status'], ['normal', 'critical'])) {
         $status = $_GET['status'];
@@ -62,6 +63,27 @@
             }
         });
     }
+
+    // Filter for deviceIndex (devices with coordinates)
+    $devicesWithCoordinates = array_filter($allSmartlocks, function($device) {
+        $lat = $device['config']['latitude'] ?? null;
+        $lng = $device['config']['longitude'] ?? null;
+        return is_numeric($lat) && is_numeric($lng);
+    });
+
+    // Transform for deviceIndex
+    $deviceIndex = array_map(function($d) {
+        return [
+            'smartlockId' => $d['smartlockId'] ?? '',
+            'name' => $d['name'] ?? 'Unknown',
+            'latitude' => (float)($d['config']['latitude'] ?? 0),
+            'longitude' => (float)($d['config']['longitude'] ?? 0),
+            'status' => $d['state']['batteryCritical'] ?? 'not available',
+            'batteryCharge' => $d['state']['batteryCharge'] ?? 'not available',
+            'batteryType' => $d['advancedConfig']['batteryType'] ?? 'not available',
+            'isOnline' => $d['serverState'] ?? ''
+        ];
+    }, $devicesWithCoordinates);
 
 ?>
 
@@ -165,8 +187,8 @@
             </div>
         </div>
     </div>
-    
-    <!-- Modal -->
+
+    <!-- Modal for nearby devices -->
     <div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-scrollable">
             <div class="modal-content">
@@ -200,30 +222,22 @@
                     </div> <!-- / End Radius Selection -->
 
                     <hr class="my-3">
-                    <div class="row">
-                        <div class="col-md-12 list-group" id="nearbyDevicesList">
-                            <!-- Nearby devices will be populated here -->
-                            <p>Modal body content goes here.</p>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            <br>
-                            hey
-                        </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>B-Status</th>
+                                    <th>B-Charge</th>
+                                    <th>B-Type</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nearbyDevicesList">
+                                <!-- Nearby devices will be populated here -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -237,12 +251,15 @@
     <!-- Pass PHP data to JavaScript -->
     <script>
             const batteryData = <?= json_encode(array_values($smartlocks)) ?>;
+            window.deviceIndex = <?= json_encode($deviceIndex) ?>;
     </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-         window.batteryData = <?= json_encode($batteryData ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT) ?>;
-    </script>
+    
+
+    <!-- geolib LOCAL -->
+    <script src="../../public/js/index.js"></script>
+    <!-- <script src="https://cdn.jsdelivr.net/npm/geolib@3.3.4/lib/index.min.js"></script> -->
     <script src="../../public/js/battery.js"></script>
 </body>
 </html>
