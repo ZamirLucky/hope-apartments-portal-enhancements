@@ -253,6 +253,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             });
         }
+
+        // Listen for click on the refresh button to reload the page
+        if (refreshButton) {
+            refreshButton.addEventListener("click", () => {
+                location.reload();
+            });
+        } 
         
         // Initial load
         if (originalBatteryData.length > 0) {
