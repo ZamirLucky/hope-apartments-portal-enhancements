@@ -9,7 +9,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const paginationControls = document.getElementById("paginationControls");
         const batteryStatusColumn = document.getElementById("batteryStatusColumn");
         const batteryChargeColumn = document.getElementById("batteryChargeColumn");
-        
+        const nameColumn = document.getElementById("nameColumn");
+
         let originalBatteryData = Array.isArray(batteryData) ? batteryData : [];
         let filteredData = [...originalBatteryData];
         let currentPage = 1;
@@ -17,11 +18,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Sorting state variables
         let sortBy = '';
-        const sortDir = { status: 'desc', percentage: 'asc' };
+        const sortDir = { status: 'desc', percentage: 'asc', name: 'asc' };
 
         // Helper functions to extract battery status and charge
         const isCritical = d => Boolean(d.state?.batteryCritical ?? d.batteryCritical);
         const getCharge = d => Number(d.state?.batteryCharge ?? d.batteryCharge ?? 0);
+        const getName = d => String(d.name ?? "");
 
         // Function to filter the table rows based on the search input
         function filterTable() {
@@ -187,6 +189,16 @@ document.addEventListener("DOMContentLoaded", () => {
                     return dir === 'asc' ? ac - bc : bc - ac;
                 });      
             }
+            else if (sortBy === 'name') {
+                const dir = sortDir.name;
+                data.sort((a, b) => {
+                    const an = getName(a).toLowerCase();
+                    const bn = getName(b).toLowerCase();
+                    if (an < bn) return dir === 'asc' ? -1 : 1;
+                    if (an > bn) return dir === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            }
         }
 
 
@@ -202,7 +214,6 @@ document.addEventListener("DOMContentLoaded", () => {
         // Listen for click on the Battery Status column header to sort
         if (batteryStatusColumn) {
             batteryStatusColumn.style.cursor = 'pointer';
-            //batteryStatusColumn.setAttribute('tabindex', '0');
 
             batteryStatusColumn.addEventListener('click', () => {
                 sortBy = 'status';
@@ -218,7 +229,6 @@ document.addEventListener("DOMContentLoaded", () => {
         // Listen for click on the Battery Charge column header to sort
         if (batteryChargeColumn) {
             batteryChargeColumn.style.cursor = 'pointer';
-            //batteryChargeColumn.setAttribute('tabindex', '0');
 
             batteryChargeColumn.addEventListener('click', () => {
                 sortBy = 'percentage';
@@ -229,6 +239,19 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         } else {
             console.warn("Battery Charge column header not found in DOM");
+        }
+
+        // Listen for click on the Name column header to sort
+        if (nameColumn) {
+            nameColumn.style.cursor = 'pointer';
+
+            nameColumn.addEventListener('click', () => {
+                sortBy = 'name';
+                sortDir.name = (sortDir.name === 'asc') ? 'desc' : 'asc';
+                sortData(filteredData);
+                renderTable(filteredData, currentPage);
+
+            });
         }
         
         // Initial load

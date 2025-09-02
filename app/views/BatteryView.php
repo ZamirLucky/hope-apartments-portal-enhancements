@@ -122,7 +122,7 @@
                             <table class="table table-hover table-bordered align-middle">
                                 <thead class="table-dark">
                                     <tr>
-                                        <th>Name</th>
+                                        <th id="nameColumn">Name</th>
                                         <th id="batteryStatusColumn">Battery Status</th>
                                         <th id="batteryChargeColumn">Battery Charge (%)</th>
                                         <th>Battery Type</th>
