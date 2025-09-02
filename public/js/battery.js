@@ -5,14 +5,23 @@ document.addEventListener("DOMContentLoaded", () => {
         const searchInput = document.getElementById("searchInput");
         const searchButton = document.getElementById("searchButton");
         const tableBody = document.getElementById("smartlockTableBody");
-        const sortButtonByPerc  = document.getElementById("sortButtonByPerc");
+        const refreshButton = document.getElementById("refreshButton");
         const paginationControls = document.getElementById("paginationControls");
+        const batteryStatusColumn = document.getElementById("batteryStatusColumn");
+        const batteryChargeColumn = document.getElementById("batteryChargeColumn");
         
         let originalBatteryData = Array.isArray(batteryData) ? batteryData : [];
         let filteredData = [...originalBatteryData];
         let currentPage = 1;
         const batteriesPerPage = 25;
-        let sortDirection = 'asc';
+
+        // Sorting state variables
+        let sortBy = '';
+        const sortDir = { status: 'desc', percentage: 'asc' };
+
+        // Helper functions to extract battery status and charge
+        const isCritical = d => Boolean(d.state?.batteryCritical ?? d.batteryCritical);
+        const getCharge = d => Number(d.state?.batteryCharge ?? d.batteryCharge ?? 0);
 
         // Function to filter the table rows based on the search input
         function filterTable() {
@@ -156,19 +165,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Render pagination controls
             renderPaginationControls(data.length, page);
-        }
+        } 
 
         /**
-         * Sorts data by battery percentage in ascending/descending
-         */
+         * Sort data by the selected column
+        */
         function sortData(data) {
-            data.sort((a, b) => {
-                const aPct = (a.state && a.state.batteryCharge !== undefined) ? parseFloat(a.state.batteryCharge) : 0;
-                const bPct = (b.state && b.state.batteryCharge !== undefined) ? parseFloat(b.state.batteryCharge) : 0;
-                if (aPct < bPct) return sortDirection === 'asc' ? -1 : 1;
-                if (aPct > bPct) return sortDirection === 'asc' ? 1 : -1;
-                return 0;
-            });
+            if (sortBy === 'status') {
+                const dir = sortDir.status;
+                data.sort((a, b) => {
+                    const aw = isCritical(a) ? 1 : 0;
+                    const bw = isCritical(b) ? 1 : 0;
+                    return dir === 'desc' ? aw - bw : bw - aw;
+                });
+            }
+            else if (sortBy === 'percentage') {
+                const dir = sortDir.percentage;
+                data.sort((a, b) => {
+                    const ac = getCharge(a);
+                    const bc = getCharge(b);
+                    return dir === 'asc' ? ac - bc : bc - ac;
+                });      
+            }
         }
 
 
@@ -181,29 +199,36 @@ document.addEventListener("DOMContentLoaded", () => {
         // Listen for click on the search button
         searchButton.addEventListener("click", filterTable);
 
-        /**
-         * Handle sort button click
-         */
-        if (sortButtonByPerc){
-            sortButtonByPerc.addEventListener('click', () => {
-                    // Toggle direction
-                    sortDirection = (sortDirection === 'asc') ? 'desc' : 'asc';
+        // Listen for click on the Battery Status column header to sort
+        if (batteryStatusColumn) {
+            batteryStatusColumn.style.cursor = 'pointer';
+            //batteryStatusColumn.setAttribute('tabindex', '0');
 
-                    // Update icon
-                    const sortIcon = sortButtonByPerc.querySelector('i');
-                    if (sortDirection === 'asc') {
-                        sortIcon.classList.remove("fa-sort-numeric-up");
-                        sortIcon.classList.add("fa-sort-numeric-down");
-                    } else {
-                        sortIcon.classList.remove("fa-sort-numeric-down");
-                        sortIcon.classList.add("fa-sort-numeric-up");
-                    }
+            batteryStatusColumn.addEventListener('click', () => {
+                sortBy = 'status';
+                sortDir.status = (sortDir.status === 'asc') ? 'desc' : 'asc';
+                sortData(filteredData);
+                renderTable(filteredData, currentPage);
 
-                    sortData(filteredData);
-                    renderTable(filteredData, currentPage);
             });
         } else {
-            console.warn("Sort button not found in DOM");
+            console.warn("Battery Status column header not found in DOM");
+        }
+
+        // Listen for click on the Battery Charge column header to sort
+        if (batteryChargeColumn) {
+            batteryChargeColumn.style.cursor = 'pointer';
+            //batteryChargeColumn.setAttribute('tabindex', '0');
+
+            batteryChargeColumn.addEventListener('click', () => {
+                sortBy = 'percentage';
+                sortDir.percentage = (sortDir.percentage === 'asc') ? 'desc' : 'asc';
+                sortData(filteredData);
+                renderTable(filteredData, currentPage);
+
+            });
+        } else {
+            console.warn("Battery Charge column header not found in DOM");
         }
         
         // Initial load
@@ -220,8 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error('battery.js init crash:', error);
     }
 
-    /* get array of all devices with coordinates
-    Device & Location Utilities */
+    /* get array of all devices with coordinates Device - Location Utilities */
     let deviceIndex = window.deviceIndex || [];
     const findDeviceById = id => (deviceIndex || []).find(
         d => String(d.smartlockId) === String(id)
@@ -282,7 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return kept;
     }
 
-    // render results into the Bootstrap list in the modal
+    // render results into the modal
     function renderNearbyList(rows, baseDevice, radiusMeters) {
         const list = document.getElementById('nearbyDevicesList');
 

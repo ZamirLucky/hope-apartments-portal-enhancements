@@ -49,20 +49,6 @@
     }
 
     $totalSmartlocks = count($smartlocks);
-     
-    // Sort by status if set
-    if (isset($_GET['status']) && in_array($_GET['status'], ['normal', 'critical'])) {
-        $status = $_GET['status'];
-        usort($smartlocks, function ($a, $b) use ($status) {
-            $aCritical = isset($a['state']['batteryCritical']) && $a['state']['batteryCritical'];
-            $bCritical = isset($b['state']['batteryCritical']) && $b['state']['batteryCritical'];
-            if ($status === 'critical') {
-                return $bCritical <=> $aCritical;
-            } else {
-                return $aCritical <=> $bCritical;
-            }
-        });
-    }
 
     // Filter for deviceIndex (devices with coordinates)
     $devicesWithCoordinates = array_filter($allSmartlocks, function($device) {
@@ -116,41 +102,14 @@
                             </button>
                         </form>
                     </div>
-                    <!-- Sort controls -->
+
+                    <!-- Refresh Button -->
                     <div class="col-md-6 d-flex">
-                        <!-- Percentage sort -->
-                        <button class="btn btn-primary ms-2" id="sortButtonByPerc" type="button">
-                            <i class="fas fa-sort-numeric-down"></i> Sort %
-                        </button>
-
-                        <!-- Status dropdown sort -->
-                        <div class="btn-group ms-1" role="group">
-                            <button class="btn btn-primary dropdown-toggle" 
-                                id="sortStatusDropdown" 
-                                type="button" 
-                                data-bs-toggle="dropdown" 
-                                aria-expanded="false"
-                            >
-
-                                <span id="sortStatusLabel"
-                                    <?php if (isset($_GET['status']) && $_GET['status'] === 'critical'):?>
-                                    class="text-danger"
-                                    <?php endif; ?>>
-                                    
-                                    <?= isset($_GET['status']) && in_array($_GET['status'], ['normal', 'critical']) 
-                                        ? ucfirst($_GET['status']) 
-                                        : 'Sort by status' ?>
-                                </span>
-        
-                            </button>
-
-                            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="sortStatusDropdown">
-                                <li><a class="dropdown-item" href="?<?= http_build_query(array_merge($_GET, ['status' => 'normal'])) ?>">Normal</a></li>
-                                <li><a class="dropdown-item text-danger" href="?<?= http_build_query(array_merge($_GET, ['status' => 'critical'])) ?>">Critical</a></li>
-                                <li><a class="dropdown-item" href="?<?= http_build_query(array_diff_key($_GET, ['status' => ''])) ?>">Clear</a></li>
-                            </ul>
-                        </div>
+                        <button class="btn btn-primary ms-2" id="refreshButton" type="button">
+                            <i class="fas fa-sync"></i> Refresh
+                        </button>      
                     </div> 
+
                 </div>
                 <?php if (isset($smartlocks['error'])): ?>
                     <div class="alert alert-danger text-center">
@@ -164,8 +123,8 @@
                                 <thead class="table-dark">
                                     <tr>
                                         <th>Name</th>
-                                        <th>Battery Status</th>
-                                        <th>Battery Charge (%)</th>
+                                        <th id="batteryStatusColumn">Battery Status</th>
+                                        <th id="batteryChargeColumn">Battery Charge (%)</th>
                                         <th>Battery Type</th>
                                         <th>Actions</th>
                                     </tr>
