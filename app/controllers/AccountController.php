@@ -34,7 +34,7 @@ class AccountController
         $oneMonthAgo = new DateTime('-1 month');
 
         // Filtering authorizations
-        $filteredAuths = array_filter($auths, function ($auth) use ($search, $oneMonthAgo, $onlyExpired) {
+        $filteredAuths = array_filter($auths, function ($auth) use ($search, $oneMonthAgo, $onlyExpired, $smartLockStates) {
             $allowedUntilDate = !empty($auth['allowedUntilDate']) ? new DateTime($auth['allowedUntilDate']) : null;
             $isExpired = $allowedUntilDate && $allowedUntilDate < $oneMonthAgo;
 
@@ -42,16 +42,20 @@ class AccountController
                 return false;
             }
 
+            $status = $this->getStateText($smartLockStates[$auth['smartlockId']] ?? null);
+
             return empty($search) ||
                 (function_exists('str_contains')
                     ? str_contains(strtolower($auth['id'] ?? ''), $search) ||
                     str_contains(strtolower($auth['smartlockId'] ?? ''), $search) ||
                     str_contains(strtolower($auth['name'] ?? ''), $search) ||
-                    str_contains(strtolower($this->formatDate($auth)), $search)
+                    str_contains(strtolower($this->formatDate($auth)), $search) ||
+                    str_contains(strtolower($status), $search)
                     : strpos(strtolower($auth['id'] ?? ''), $search) !== false ||
                     strpos(strtolower($auth['smartlockId'] ?? ''), $search) !== false ||
                     strpos(strtolower($auth['name'] ?? ''), $search) !== false ||
-                    strpos(strtolower($this->formatDate($auth)), $search) !== false
+                    strpos(strtolower($this->formatDate($auth)), $search) !== false ||
+                    strpos($status, $search) !== false
                 );
         });
 
@@ -62,7 +66,7 @@ class AccountController
                 'authId' => $auth['authId'] ?? 'N/A',
                 'name' => $auth['name'] ?? 'No Name',
                 'allowedUntilTime' => $this->formatDate($auth),
-                'state' => $this->getStateText($smartLockStates[$auth['smartlockId']] ?? null)
+                'state' => $this->getStateText($smartLockStates[$auth['smartlockId']] ?? null),
             ];
         }, $filteredAuths);
     }
