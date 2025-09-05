@@ -153,7 +153,7 @@ foreach ($smartLockDevices as $device) {
 
         new Paginator({
             rows,
-            paginationControls: paginationControls
+            paginationControls
         });
     });
 

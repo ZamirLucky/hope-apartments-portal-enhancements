@@ -18,9 +18,8 @@
     }
 
     $batteryController = new BatteryController();
-    $allSmartlocks = $batteryController->getSortedSmartlockData();
-
-    $smartlocks = $allSmartlocks;
+    $smartlocks = $batteryController->getSortedSmartlockData();
+    $deviceIndex = $batteryController->getDeviceIndex();
 
     // Get search term from query parameters
     $searchTerm = isset($_GET['search']) ? $_GET['search'] : '';
@@ -49,28 +48,7 @@
     }
 
     $totalSmartlocks = count($smartlocks);
-
-    // Filter for deviceIndex (devices with coordinates)
-    $devicesWithCoordinates = array_filter($allSmartlocks, function($device) {
-        $lat = $device['config']['latitude'] ?? null;
-        $lng = $device['config']['longitude'] ?? null;
-        return is_numeric($lat) && is_numeric($lng);
-    });
-
-    // Transform for deviceIndex
-    $deviceIndex = array_map(function($d) {
-        return [
-            'smartlockId' => $d['smartlockId'] ?? '',
-            'name' => $d['name'] ?? 'Unknown',
-            'latitude' => (float)($d['config']['latitude'] ?? 0),
-            'longitude' => (float)($d['config']['longitude'] ?? 0),
-            'status' => $d['state']['batteryCritical'] ?? 'not available',
-            'batteryCharge' => $d['state']['batteryCharge'] ?? 'not available',
-            'batteryType' => $d['advancedConfig']['batteryType'] ?? 'not available',
-            'isOnline' => $d['serverState'] ?? ''
-        ];
-    }, $devicesWithCoordinates);
-
+    
 ?>
 
 <!DOCTYPE html>
