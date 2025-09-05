@@ -201,7 +201,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-
         /*
         * Event listeners for elements click
         */
@@ -283,7 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const fmtDistance = meters => (meters < 1000 ? `${Math.round(meters)} m` : `${(meters/1000).toFixed(1)} km`);
     const toPoint = d => ({ latitude: Number(d.latitude), longitude: Number(d.longitude) });
 
-    // helpers to prettify fields in UI
+    // helpers to prettify fields in the modal
     function formatBatteryStatus(val) {
         if (val === true) return '<span class="badge bg-danger">Critical</span>';
         if (val === false) return '<span class="badge bg-success">Normal</span>';
@@ -293,12 +292,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (val === undefined || val === null || val === 'not available') return 'Not available';
         const n = Number(val);
         return Number.isFinite(n) ? `${n}%` : `${val}`;
-    }
-    function formatType(val) {
-        const mapping = ['Alkali','Accumulator','Lithium'];
-        if (val === 'not available' || val === undefined || val === null) return 'Not available';
-        const idx = Number(val);
-        return Number.isFinite(idx) ? (mapping[idx] || 'Unknown') : String(val);
     }
     function escapeHtml(s) {
         return String(s)
@@ -346,7 +339,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!rows.length) {
             list.innerHTML = `
                 <tr>
-                    <td colspan="6" class="text-center text-danger py-4">
+                    <td colspan="5" class="text-center text-danger py-4">
                         No devices within ${fmtDistance(radiusMeters)}. Try a larger radius.
                     </td>
                 </tr>
@@ -373,7 +366,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td>${escapeHtml(d.name)}</td>
                 <td>${formatBatteryStatus(d.status)}</td>
                 <td>${escapeHtml(formatCharge(d.batteryCharge))}</td>
-                <td>${escapeHtml(formatType(d.batteryType))}</td>
                 <td>${escapeHtml(formatStatus(d.isOnline))}</td>
                 <td><a class="${btnClass}" 
                     target="_blank" 

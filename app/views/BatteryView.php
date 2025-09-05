@@ -166,7 +166,6 @@
                                     <th>Name</th>
                                     <th>B-Status</th>
                                     <th>B-Charge</th>
-                                    <th>B-Type</th>
                                     <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
@@ -178,8 +177,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary">Understood</button>
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>

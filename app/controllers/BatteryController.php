@@ -81,8 +81,8 @@ class BatteryController {
                 'longitude' => (float)($d['config']['longitude'] ?? 0),
                 'status' => $d['state']['batteryCritical'] ?? 'not available',
                 'batteryCharge' => $d['state']['batteryCharge'] ?? 'not available',
-                'batteryType' => $d['advancedConfig']['batteryType'] ?? 'not available',
                 'isOnline' => $d['serverState'] ?? ''
+                
             ];
         }, $devicesWithCoordinates);
         return $deviceIndex;
