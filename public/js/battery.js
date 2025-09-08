@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 actionsCell.classList.add("text-center");
                 const nearByButton = document.createElement("button");
                 nearByButton.type = "button";
-                nearByButton.className = "btn btn-primary btn-sm getNearbyDevices";
+                nearByButton.className = "btn btn-primary btn-sm getNearbyDevicesButton";
                 nearByButton.dataset.smartlockId = battery.smartlockId || "";
                 nearByButton.dataset.name = battery.name || "";
                 nearByButton.setAttribute("data-bs-toggle", "modal");
@@ -149,7 +149,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         /**
-         * 
+         * renders battery data into the Battery Table
          */
         function renderTable(data, page) {
             tableBody.innerHTML = '';
@@ -273,161 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
         console.error('battery.js init crash:', error);
     }
-
-    /* get array of all devices with coordinates Device - Location Utilities */
-    let deviceIndex = window.deviceIndex || [];
-    const findDeviceById = id => (deviceIndex || []).find(
-        d => String(d.smartlockId) === String(id)
-    );
-    const fmtDistance = meters => (meters < 1000 ? `${Math.round(meters)} m` : `${(meters/1000).toFixed(1)} km`);
-    const toPoint = d => ({ latitude: Number(d.latitude), longitude: Number(d.longitude) });
-
-    // helpers to prettify fields in the modal
-    function formatBatteryStatus(val) {
-        if (val === true) return '<span class="badge bg-danger">Critical</span>';
-        if (val === false) return '<span class="badge bg-success">Normal</span>';
-        return String(val || 'Not available');
-    }
-    function formatCharge(val) {
-        if (val === undefined || val === null || val === 'not available') return 'Not available';
-        const n = Number(val);
-        return Number.isFinite(n) ? `${n}%` : `${val}`;
-    }
-    function escapeHtml(s) {
-        return String(s)
-            .replaceAll('&','&amp;')
-            .replaceAll('<','&lt;')
-            .replaceAll('>','&gt;')
-            .replaceAll('"','&quot;')
-            .replaceAll("'","&#039;");
-    }
-    function formatStatus(val) {
-        let onlineStatus;
-        if (val === 0) {
-            onlineStatus = '🟢 Online';
-        } else if (val === 4) {
-            onlineStatus = '🔴 Offline';
-        } else {
-            onlineStatus = '⚪ Unknown';
-        }
-        return onlineStatus;
-    }
-
-    // compute shortlist of nearby devices
-    function computeNearby(baseDevice, { radiusMeters = 500 } = {}) {
-        const center = toPoint(baseDevice);
-        const kept = [];
-        for (const d of deviceIndex || []) {
-            if (String(d.smartlockId) === String(baseDevice.smartlockId)) continue;
-            const p = toPoint(d);
-            if (geolib.isPointWithinRadius(p, center, radiusMeters)) {
-            const distance = geolib.getDistance(p, center);
-            kept.push({ ...d, distance });
-            }
-        }
-        kept.sort((a, b) => a.distance - b.distance);
-        return kept;
-    }
-
-    // render results into the modal
-    function renderNearbyList(rows, baseDevice, radiusMeters) {
-        const list = document.getElementById('nearbyDevicesList');
-
-        if (!list) return;
-        list.innerHTML = '';
-
-        if (!rows.length) {
-            list.innerHTML = `
-                <tr>
-                    <td colspan="5" class="text-center text-danger py-4">
-                        No devices within ${fmtDistance(radiusMeters)}. Try a larger radius.
-                    </td>
-                </tr>
-            `;
-            return;
-        }
-
-        rows.forEach(d => {
-            const item = document.createElement('tr');
-
-            const url = new URL(`https://www.google.com/maps/dir/`);
-            url.searchParams.set("api", "1");
-            url.searchParams.set("origin", `${baseDevice.latitude},${baseDevice.longitude}`);
-            url.searchParams.set("destination", `${d.latitude},${d.longitude}`);
-            url.searchParams.set("travelmode", "walking");
-            const mapUrl = url.toString();
-
-            const isCritical = d.status === true || String(d.status).toLowerCase() === 'critical';
-            const isOffline  = Number(d.isOnline) === 4; 
-            const alertState = isCritical || isOffline;
-            const btnClass = alertState ? 'btn btn-sm btn-outline-danger' : 'btn btn-sm btn-outline-primary';
-
-            item.innerHTML = `
-                <td>${escapeHtml(d.name)}</td>
-                <td>${formatBatteryStatus(d.status)}</td>
-                <td>${escapeHtml(formatCharge(d.batteryCharge))}</td>
-                <td>${escapeHtml(formatStatus(d.isOnline))}</td>
-                <td><a class="${btnClass}" 
-                    target="_blank" 
-                    rel="noopener" 
-                    href="${mapUrl}">Map</a>
-                    <p class="small text-muted text-secondary">${fmtDistance(d.distance)}</p>
-                </td>
-            `;
-            list.appendChild(item);
-        });
-    }
-
-    // track the last clicked base device
-    let lastBaseDevice = null;
-
-    // event delegation for dynamically created "Nearby" buttons
-    document.body.addEventListener("click", function(event) {
-        if (event.target && event.target.classList.contains("getNearbyDevices")) {
-            const smartlockId = event.target.dataset.smartlockId;
-            const name = event.target.dataset.name || "Unknown";
-            const modalTitle = document.getElementById("originalDeviceNameBadge");
-            modalTitle.textContent = `Original: ${name}`;
-
-            // look up origin in deviceIndex
-            const baseDevice = findDeviceById(smartlockId);
-            lastBaseDevice = baseDevice;
-            const list = document.getElementById('nearbyDevicesList');
-
-            if (!baseDevice) {
-                if (list) list.innerHTML = `<div class="alert alert-warning mb-0">
-                Base device not found. Cannot compute nearby devices.
-                </div>`;
-                return;
-            }
-
-            if (!Number.isFinite(baseDevice?.latitude) || !Number.isFinite(baseDevice?.longitude)) {
-                if (list) list.innerHTML = `<div class="alert alert-warning mb-0">
-                Missing coordinates for this device. Please set latitude/longitude and try again.
-                </div>`;
-                return;
-            }
-
-            // read selected radius
-            const checked = document.querySelector('input[name="radius"]:checked');
-            const radiusMeters = parseInt(checked?.value || '1000', 10);
-
-            // compute & render
-            const devicesInRange = computeNearby(baseDevice, { radiusMeters});
-            renderNearbyList(devicesInRange, baseDevice, radiusMeters);
-        }
-    });
-
-    // Recompute nearby when radius option changes
-    document.querySelectorAll('input[name="radius"]').forEach(el => {
-        el.addEventListener('change', () => {
-            if (!lastBaseDevice || !Number.isFinite(lastBaseDevice?.latitude) || !Number.isFinite(lastBaseDevice?.longitude)) return;
-            const radiusMeters = parseInt(document.querySelector('input[name="radius"]:checked')?.value || '1000', 10);
-            const devicesInRange = computeNearby(lastBaseDevice, { radiusMeters});
-            renderNearbyList(devicesInRange, lastBaseDevice, radiusMeters);
-        });
-    });
-
+    
 });
 
 // Add a click event listener to the button with ID 'getSmartlockData'

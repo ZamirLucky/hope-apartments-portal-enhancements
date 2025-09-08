@@ -134,7 +134,7 @@
                         Nearby Devices
                         <span class="badge rounded-pill text-bg-secondary d-inline-block text-truncate px-2 py-1" id="originalDeviceNameBadge" style="max-width: 55%;"></span> 
                     </h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-primary" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <!-- Radius selection -->
@@ -164,9 +164,10 @@
                             <thead>
                                 <tr>
                                     <th>Name</th>
-                                    <th>B-Status</th>
-                                    <th>B-Charge</th>
+                                    <th>Battery Status</th>
+                                    <th>Battery Charge</th>
                                     <th>Status</th>
+                                    <th>Distance</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -177,7 +178,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                  <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>
@@ -196,5 +197,6 @@
     <script src="../../public/js/index.js"></script>
     <!-- <script src="https://cdn.jsdelivr.net/npm/geolib@3.3.4/lib/index.min.js"></script> -->
     <script src="../../public/js/battery.js"></script>
+    <script src="../../public/js/geolocation.js"></script>
 </body>
 </html>
