@@ -55,8 +55,21 @@ class SmartlockDeviceController
                 $item['id'] ?? null,
                 $item['smartlockId'] ?? "Server Error",
                 $item['accountId'] ?? "Server Error",
-                $item['name'] ?? "Server Error"
+                $item['name'] ?? "Server Error",
+                $this->fmtStatus($item['serverState'] ?? "Server Error")
             );
         }, $data);
+    }
+
+    private function fmtStatus($status)
+    {
+        switch ($status) {
+            case "0":
+                return "🟢 Online";
+            case "4":
+                return "🔴 Offline";
+            default:
+                return "⚪ Unknown";
+        }
     }
 }

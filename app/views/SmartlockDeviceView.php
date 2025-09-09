@@ -78,6 +78,7 @@ try {
                                 <th>Device Name</th>
                                 <th>Smartlock ID</th>
                                 <th>Account ID</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -88,6 +89,7 @@ try {
                                     <td><?= htmlspecialchars($device->getName()); ?></td>
                                     <td><?= htmlspecialchars($device->getSmartlockId()); ?></td>
                                     <td><?= htmlspecialchars($device->getAccountId()); ?></td>
+                                    <td><?= htmlspecialchars($device->getStatus()); ?></td> <!-- Add the device status -->
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
